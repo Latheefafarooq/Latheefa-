@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartWorksheet & ScienceQuiz</title>
+<style>
+  :root{--bg:#0f172a;--card:#ffffff;--ink:#172033;--muted:#64748b;--brand:#7c3aed;--brand2:#06b6d4;--good:#16a34a;--bad:#dc2626;--soft:#eef2ff}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:linear-gradient(160deg,#0f172a,#312e81 55%,#0e7490);color:var(--ink);min-height:100vh}
+  header{color:#fff;text-align:center;padding:34px 16px 10px}
+  header h1{margin:0;font-size:clamp(28px,6vw,46px)}
+  header p{opacity:.9;max-width:720px;margin:10px auto}
+  main{max-width:980px;margin:0 auto;padding:16px}
+  .tabs{display:flex;gap:10px;justify-content:center;margin:14px 0}
+  button{border:0;border-radius:999px;padding:12px 20px;font-weight:700;cursor:pointer;background:#e2e8f0;color:var(--ink);font-size:15px}
+  button.active,button.primary{background:linear-gradient(90deg,var(--brand),var(--brand2));color:#fff}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .card{background:var(--card);border-radius:20px;padding:22px;margin:16px 0;box-shadow:0 18px 40px rgba(0,0,0,.25)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+  label{font-weight:700;font-size:14px;display:block;margin-bottom:6px}
+  select,input{width:100%;padding:12px;border:1.5px solid #cbd5e1;border-radius:12px;font-size:15px;background:#fff}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .hidden{display:none!important}
+  .progress{height:12px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin:12px 0}
+  .bar{height:100%;width:0;background:linear-gradient(90deg,var(--brand),var(--brand2));transition:width .3s}
+  .option{display:block;width:100%;text-align:left;border-radius:14px;margin:10px 0;background:var(--soft)}
+  .option.correct{background:#dcfce7;outline:2px solid var(--good)}
+  .option.wrong{background:#fee2e2;outline:2px solid var(--bad)}
+  .feedback{font-weight:700;margin:12px 0}
+  .badge{display:inline-block;background:var(--soft);color:var(--brand);padding:4px 10px;border-radius:999px;font-size:13px;font-weight:700;margin-right:6px}
+  .sheet h2{text-align:center;margin-bottom:4px}
+  .sheet .meta{text-align:center;color:var(--muted);margin-bottom:18px}
+  .q{margin:18px 0;page-break-inside:avoid}
+  .q ol{margin:8px 0 0 20px;padding:0}
+  .blank{border-bottom:2px solid #94a3b8;display:inline-block;min-width:150px}
+  .diagram{font-size:52px;text-align:center;padding:14px;background:#f8fafc;border-radius:16px}
+  .answerkey{background:#f0fdf4;border:1.5px dashed var(--good);border-radius:16px;padding:16px;margin-top:20px}
+  footer{color:#e0e7ff;text-align:center;padding:24px;font-size:14px}
+  @media print{
+    body{background:#fff} header,.tabs,.controls,footer,.no-print{display:none!important}
+    main{padding:0}.card{box-shadow:none;border-radius:0;margin:0}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>🔬 SmartWorksheet &amp; ScienceQuiz</h1>
+  <p>Printable science worksheets for teachers, and interactive Physics, Chemistry, Biology &amp; General Science quizzes for students.</p>
+</header>
+<main>
+  <div class="tabs">
+    <button id="tabQuiz" class="active" onclick="showTab('quiz')">🎯 ScienceQuiz</button>
+    <button id="tabSheet" onclick="showTab('sheet')">🖨️ SmartWorksheet</button>
+  </div>
+
+  <!-- QUIZ -->
+  <section id="quizPanel">
+    <div class="card controls">
+      <div class="grid">
+        <div><label>Subject</label><select id="qSubject">
+          <option>All Subjects</option><option>Physics</option><option>Chemistry</option><option>Biology</option><option>General Science</option>
+        </select></div>
+        <div><label>Grade</label><select id="qGrade">
+          <option>All Grades</option><option value="6">Grade 6</option><option value="7">Grade 7</option><option value="8">Grade 8</option><option value="9">Grade 9</option><option value="10">Grade 10</option>
+        </select></div>
+        <div><label>Difficulty</label><select id="qLevel">
+          <option>All Levels</option><option>Easy</option><option>Medium</option><option>Hard</option>
+        </select></div>
+        <div><label>Questions</label><select id="qCount"><option>5</option><option selected>10</option><option>15</option></select></div>
+      </div>
+      <div class="row"><button class="primary" onclick="startQuiz()">▶ Start Quiz</button></div>
+      <p id="bestScore" style="color:var(--muted)"></p>
+    </div>
+    <div class="card hidden" id="quizBox">
+      <div><span class="badge" id="qMeta"></span><span class="badge" id="qScore"></span></div>
+      <div class="progress"><div class="bar" id="qBar"></div></div>
+      <h2 id="qText"></h2>
+      <div id="qOptions"></div>
+      <div class="feedback" id="qFeedback"></div>
+      <button class="primary hidden" id="nextBtn" onclick="nextQuestion()">Next →</button>
+    </div>
+    <div class="card hidden" id="resultBox"></div>
+  </section>
+
+  <!-- WORKSHEET -->
+  <section id="sheetPanel" class="hidden">
+    <div class="card controls">
+      <div class="grid">
+        <div><label>Subject</label><select id="sSubject">
+          <option>All Subjects</option><option>Physics</option><option>Chemistry</option><option>Biology</option><option>General Science</option>
+        </select></div>
+        <div><label>Grade</label><select id="sGrade">
+          <option>All Grades</option><option value="6">Grade 6</option><option value="7">Grade 7</option><option value="8">Grade 8</option><option value="9">Grade 9</option><option value="10">Grade 10</option>
+        </select></div>
+        <div><label>Learning level</label><select id="sLevel">
+          <option>All Levels</option><option>Easy</option><option>Medium</option><option>Hard</option>
+        </select></div>
+        <div><label>Questions</label><select id="sCount"><option>5</option><option selected>10</option><option>15</option></select></div>
+      </div>
+      <div class="row">
+        <button class="primary" onclick="makeWorksheet()">✨ Generate Worksheet</button>
+        <button onclick="toggleKey()">🔑 Show / Hide Answer Key</button>
+        <button onclick="window.print()">🖨️ Print / Save as PDF</button>
+      </div>
+      <p style="color:var(--muted)">Tip: In the print window, choose “Save as PDF” to download the worksheet as a PDF.</p>
+    </div>
+    <div class="card sheet hidden" id="sheetBox"></div>
+  </section>
+</main>
+<footer>Made with ❤️ for science teachers and students • SmartWorksheet &amp; ScienceQuiz</footer>
+
+<script>
+const QUESTIONS = [
+ // Physics
+ {s:"Physics",g:6,l:"Easy",q:"Which unit is used to measure length?",o:["Kilogram","Metre","Second","Litre"],a:1},
+ {s:"Physics",g:6,l:"Easy",q:"What pulls objects towards the Earth?",o:["Magnetism","Friction","Gravity","Electricity"],a:2},
+ {s:"Physics",g:7,l:"Easy",q:"Which of these is a source of light?",o:["Moon","Mirror","Sun","Glass"],a:2},
+ {s:"Physics",g:7,l:"Medium",q:"Speed is calculated as:",o:["Distance × Time","Distance ÷ Time","Time ÷ Distance","Mass × Distance"],a:1},
+ {s:"Physics",g:8,l:"Medium",q:"Which material is a good conductor of electricity?",o:["Wood","Plastic","Copper","Rubber"],a:2},
+ {s:"Physics",g:8,l:"Medium",q:"Sound travels fastest through:",o:["Vacuum","Air","Water","Steel"],a:3},
+ {s:"Physics",g:9,l:"Hard",q:"A car travels 120 km in 2 hours. Its average speed is:",o:["40 km/h","60 km/h","120 km/h","240 km/h"],a:1},
+ {s:"Physics",g:9,l:"Hard",q:"Which lens is used to correct short-sightedness (myopia)?",o:["Convex lens","Concave lens","Plane mirror","Cylindrical lens"],a:1},
+ {s:"Physics",g:10,l:"Hard",q:"The SI unit of force is:",o:["Joule","Watt","Newton","Pascal"],a:2},
+ {s:"Physics",g:10,l:"Medium",q:"Which colour of light has the longest wavelength?",o:["Violet","Green","Yellow","Red"],a:3},
+ // Chemistry
+ {s:"Chemistry",g:6,l:"Easy",q:"What is the chemical symbol for water?",o:["CO2","H2O","O2","NaCl"],a:1},
+ {s:"Chemistry",g:6,l:"Easy",q:"Ice melting into water is a:",o:["Chemical change","Physical change","Burning","Rusting"],a:1},
+ {s:"Chemistry",g:7,l:"Easy",q:"Which gas do plants use for photosynthesis?",o:["Oxygen","Nitrogen","Carbon dioxide","Hydrogen"],a:2},
+ {s:"Chemistry",g:7,l:"Medium",q:"The pH of a neutral solution is:",o:["0","1","7","14"],a:2},
+ {s:"Chemistry",g:8,l:"Medium",q:"Which of these is a metal?",o:["Sulfur","Iron","Carbon","Oxygen"],a:1},
+ {s:"Chemistry",g:8,l:"Medium",q:"Common salt is chemically:",o:["Sodium chloride","Calcium carbonate","Potassium nitrate","Sodium hydroxide"],a:0},
+ {s:"Chemistry",g:9,l:"Hard",q:"How many atoms are in one molecule of H2SO4?",o:["5","6","7","8"],a:2},
+ {s:"Chemistry",g:9,l:"Medium",q:"Which gas is released when an acid reacts with a metal?",o:["Oxygen","Carbon dioxide","Hydrogen","Chlorine"],a:2},
+ {s:"Chemistry",g:10,l:"Hard",q:"The atomic number of carbon is:",o:["4","6","8","12"],a:1},
+ {s:"Chemistry",g:10,l:"Hard",q:"Rusting of iron needs:",o:["Only water","Only oxygen","Oxygen and water","Carbon dioxide"],a:2},
+ // Biology
+ {s:"Biology",g:6,l:"Easy",q:"Which part of the plant makes food?",o:["Root","Stem","Leaf","Flower"],a:2},
+ {s:"Biology",g:6,l:"Easy",q:"Which organ pumps blood in our body?",o:["Liver","Heart","Lung","Kidney"],a:1},
+ {s:"Biology",g:7,l:"Easy",q:"Which vitamin is made in our skin by sunlight?",o:["Vitamin A","Vitamin B","Vitamin C","Vitamin D"],a:3},
+ {s:"Biology",g:7,l:"Medium",q:"The powerhouse of the cell is the:",o:["Nucleus","Ribosome","Mitochondrion","Vacuole"],a:2},
+ {s:"Biology",g:8,l:"Medium",q:"Which blood cells carry oxygen?",o:["White blood cells","Red blood cells","Platelets","Plasma cells"],a:1},
+ {s:"Biology",g:8,l:"Easy",q:"Which animal is a herbivore?",o:["Lion","Tiger","Cow","Wolf"],a:2},
+ {s:"Biology",g:9,l:"Hard",q:"DNA is mainly found in the:",o:["Cytoplasm","Nucleus","Cell wall","Chloroplast only"],a:1},
+ {s:"Biology",g:9,l:"Medium",q:"Which organ filters waste from the blood?",o:["Heart","Liver","Kidney","Spleen"],a:2},
+ {s:"Biology",g:10,l:"Hard",q:"In humans, the number of pairs of chromosomes is:",o:["21","22","23","46"],a:2},
+ {s:"Biology",g:10,l:"Medium",q:"Which hormone controls blood sugar level?",o:["Adrenaline","Insulin","Thyroxine","Growth hormone"],a:1},
+ // General Science
+ {s:"General Science",g:6,l:"Easy",q:"How many days does Earth take to go around the Sun?",o:["30 days","180 days","365 days","1000 days"],a:2},
+ {s:"General Science",g:6,l:"Easy",q:"Which is the largest planet in our solar system?",o:["Earth","Mars","Saturn","Jupiter"],a:3},
+ {s:"General Science",g:7,l:"Easy",q:"Which layer protects Earth from harmful UV rays?",o:["Ozone layer","Cloud layer","Dust layer","Ice layer"],a:0},
+ {s:"General Science",g:7,l:"Medium",q:"Which of these is a renewable resource?",o:["Coal","Petrol","Solar energy","Natural gas"],a:2},
+ {s:"General Science",g:8,l:"Medium",q:"The boiling point of water at sea level is:",o:["50°C","80°C","100°C","120°C"],a:2},
+ {s:"General Science",g:8,l:"Easy",q:"Which instrument measures temperature?",o:["Barometer","Thermometer","Speedometer","Hygrometer"],a:1},
+ {s:"General Science",g:9,l:"Hard",q:"Which planet is known as the Red Planet?",o:["Venus","Mars","Mercury","Neptune"],a:1},
+ {s:"General Science",g:9,l:"Medium",q:"Which gas makes up most of Earth's atmosphere?",o:["Oxygen","Carbon dioxide","Nitrogen","Argon"],a:2},
+ {s:"General Science",g:10,l:"Hard",q:"The speed of light in vacuum is about:",o:["300 km/s","3,000 km/s","30,000 km/s","300,000 km/s"],a:3},
+ {s:"General Science",g:10,l:"Medium",q:"Which of these helps reduce global warming?",o:["Cutting trees","Planting trees","Burning coal","Using more petrol"],a:1},
+];
+const DIAGRAMS = [
+ {icon:"🌱 ☀️ 💧", q:"Look at the diagram. Which process is the plant doing using sunlight and water?", a:"Photosynthesis"},
+ {icon:"🔋 💡 🔌", q:"Look at the diagram. What form of energy does the bulb give out?", a:"Light (and heat) energy"},
+ {icon:"🌍 🌙 ☀️", q:"Look at the diagram. Which object revolves around the Earth?", a:"The Moon"},
+ {icon:"🧲 📎 🔩", q:"Look at the diagram. Which force attracts the paper clips?", a:"Magnetism"},
+];
+
+function shuffle(arr){return arr.slice().sort(()=>Math.random()-0.5)}
+function pick(subject,grade,level,count){
+  let pool = QUESTIONS.filter(x =>
+    (subject==="All Subjects"||x.s===subject) &&
+    (grade==="All Grades"||x.g===Number(grade)) &&
+    (level==="All Levels"||x.l===level));
+  if(pool.length < count){ // widen the pool so the student always gets a full quiz
+    pool = QUESTIONS.filter(x => subject==="All Subjects"||x.s===subject);
+  }
+  return shuffle(pool).slice(0, Math.min(count, pool.length));
+}
+function showTab(name){
+  document.getElementById('quizPanel').classList.toggle('hidden', name!=="quiz");
+  document.getElementById('sheetPanel').classList.toggle('hidden', name!=="sheet");
+  document.getElementById('tabQuiz').classList.toggle('active', name==="quiz");
+  document.getElementById('tabSheet').classList.toggle('active', name==="sheet");
+}
+
+/* ---------- Quiz ---------- */
+let quiz=[], qi=0, score=0, answered=false;
+function startQuiz(){
+  quiz = pick(qSubject.value, qGrade.value, qLevel.value, Number(qCount.value));
+  qi=0; score=0;
+  resultBox.classList.add('hidden'); quizBox.classList.remove('hidden');
+  renderQuestion();
+}
+function renderQuestion(){
+  answered=false;
+  const item=quiz[qi];
+  qMeta.textContent = `Question ${qi+1} of ${quiz.length} • ${item.s} • Grade ${item.g} • ${item.l}`;
+  qScore.textContent = `Score: ${score}`;
+  qBar.style.width = (qi/quiz.length*100)+"%";
+  qText.textContent = item.q;
+  qFeedback.textContent = "";
+  nextBtn.classList.add('hidden');
+  qOptions.innerHTML = "";
+  shuffle(item.o.map((text,i)=>({text,correct:i===item.a}))).forEach(opt=>{
+    const b=document.createElement('button');
+    b.className='option'; b.textContent=opt.text;
+    b.onclick=()=>answer(b,opt.correct,item);
+    qOptions.appendChild(b);
+  });
+}
+function answer(btn,correct,item){
+  if(answered) return; answered=true;
+  [...qOptions.children].forEach(b=>{
+    if(b.textContent===item.o[item.a]) b.classList.add('correct');
+  });
+  if(correct){ score++; qFeedback.textContent="✅ Correct! Well done."; qFeedback.style.color="var(--good)"; }
+  else{ btn.classList.add('wrong'); qFeedback.textContent=`❌ Not quite. Correct answer: ${item.o[item.a]}`; qFeedback.style.color="var(--bad)"; }
+  qScore.textContent=`Score: ${score}`;
+  nextBtn.textContent = qi===quiz.length-1 ? "See Result 🏆" : "Next →";
+  nextBtn.classList.remove('hidden');
+}
+function nextQuestion(){
+  qi++;
+  if(qi<quiz.length) renderQuestion(); else showResult();
+}
+function showResult(){
+  quizBox.classList.add('hidden');
+  const pct=Math.round(score/quiz.length*100);
+  const best=Number(localStorage.getItem('scienceQuizBest')||0);
+  if(pct>best) localStorage.setItem('scienceQuizBest',pct);
+  const msg = pct>=80 ? "🌟 Excellent work!" : pct>=50 ? "👍 Good job! Keep practising." : "💪 Keep going — practise makes perfect!";
+  resultBox.innerHTML=`<h2 style="text-align:center">🏆 Your Result</h2>
+    <p style="text-align:center;font-size:34px;font-weight:800">${score} / ${quiz.length} (${pct}%)</p>
+    <p style="text-align:center">${msg}</p>
+    <p style="text-align:center;color:var(--muted)">Best score so far: ${Math.max(best,pct)}%</p>
+    <div class="row" style="justify-content:center"><button class="primary" onclick="startQuiz()">🔄 Play Again</button></div>`;
+  resultBox.classList.remove('hidden');
+  showBest();
+}
+function showBest(){
+  const best=localStorage.getItem('scienceQuizBest');
+  bestScore.textContent = best ? `🏅 Your best quiz score: ${best}%` : "";
+}
+showBest();
+
+/* ---------- Worksheet ---------- */
+let keyVisible=false;
+function makeWorksheet(){
+  const items = pick(sSubject.value, sGrade.value, sLevel.value, Number(sCount.value));
+  const diagram = DIAGRAMS[Math.floor(Math.random()*DIAGRAMS.length)];
+  const letters=["A","B","C","D"];
+  let html = `<h2>🔬 Science Worksheet</h2>
+    <p class="meta">${sSubject.value} • ${sGrade.value==="All Grades"?"All Grades":"Grade "+sGrade.value} • ${sLevel.value}<br>
+    Name: <span class="blank"></span> &nbsp; Class: <span class="blank" style="min-width:80px"></span> &nbsp; Date: <span class="blank" style="min-width:100px"></span></p>
+    <h3>Part A — Multiple Choice (circle the correct answer)</h3>`;
+  items.forEach((item,i)=>{
+    html += `<div class="q"><b>${i+1}. ${item.q}</b><ol type="A">${item.o.map(o=>`<li>${o}</li>`).join("")}</ol></div>`;
+  });
+  html += `<h3>Part B — Fill in the Blanks</h3>`;
+  shuffle(items).slice(0,Math.min(5,items.length)).forEach((item,i)=>{
+    html += `<div class="q"><b>${i+1}.</b> ${item.q.replace(/\?$/,"")} — <span class="blank"></span></div>`;
+  });
+  html += `<h3>Part C — Diagram Question</h3>
+    <div class="diagram">${diagram.icon}</div>
+    <div class="q"><b>1.</b> ${diagram.q}<br><br><span class="blank" style="min-width:280px"></span></div>`;
+  html += `<div class="answerkey ${keyVisible?"":"hidden"}" id="answerKey"><h3>🔑 Answer Key (for teachers)</h3>
+    <p><b>Part A:</b> ${items.map((item,i)=>`${i+1}-${letters[item.a]} (${item.o[item.a]})`).join(" &nbsp;•&nbsp; ")}</p>
+    <p><b>Part C:</b> ${diagram.a}</p></div>`;
+  sheetBox.innerHTML=html;
+  sheetBox.classList.remove('hidden');
+  sheetBox.scrollIntoView({behavior:"smooth"});
+}
+function toggleKey(){
+  keyVisible=!keyVisible;
+  const key=document.getElementById('answerKey');
+  if(key) key.classList.toggle('hidden',!keyVisible);
+  else alert("First click “Generate Worksheet”.");
+}
+</script>
+</body>
+</html>
